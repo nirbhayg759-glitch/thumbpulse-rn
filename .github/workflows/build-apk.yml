@@ -1,0 +1,66 @@
+name: Build ThumbPulse React Native APK
+
+on:
+  push:
+    branches: ["main", "master"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install JS Dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Install Android SDK 37, Build Tools 37.0.0 & NDK 28.2
+        run: |
+          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$(command -v sdkmanager || ls "$SDK_DIR"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -n 1)"
+          yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" --sdk_root="$SDK_DIR" "platforms;android-37" "build-tools;37.0.0" "ndk;28.2.13676358"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+
+      - name: Build Standalone React Native APK (arm64-v8a + armeabi-v7a)
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --stacktrace
+
+      - name: Prepare named APK
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk ThumbPulse-v1.0.0.apk
+          ls -lh ThumbPulse-v1.0.0.apk
+
+      - name: Upload ThumbPulse APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ThumbPulse-apk
+          path: ThumbPulse-v1.0.0.apk
+
+      - name: Publish Direct Download Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest ThumbPulse-v1.0.0.apk \
+            --title "ThumbPulse v1.0.0 (React Native Doomscroll Tracker)" \
+            --notes "Standalone React Native APK with native Android AccessibilityService + UsageStatsManager tracking for Instagram Reels, YouTube Shorts & Snapchat Spotlight. Commit ${GITHUB_SHA::7}." \
+            --latest
