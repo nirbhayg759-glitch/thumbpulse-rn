@@ -1,11 +1,7 @@
 export interface TrackerSettings {
   dailyLimitTotal: number;
-  limitInstagram: number;
-  limitYoutube: number;
-  limitSnapchat: number;
   floatingPillEnabled: boolean;
   alertsEnabled: boolean;
-  roastMode: boolean;
 }
 
 export interface DayBreakdown {
@@ -13,41 +9,26 @@ export interface DayBreakdown {
   label: string;
   instagram: number;
   youtube: number;
+  facebook: number;
   snapchat: number;
   total: number;
-  longestBinge: number;
-  igMs: number;
-  ytMs: number;
-  snapMs: number;
+  screenMs: number;
 }
 
 export interface DashboardData {
-  todayKey: string;
   totalReels: number;
   instagramReels: number;
   youtubeReels: number;
+  facebookReels: number;
   snapchatReels: number;
   instagramScreenMs: number;
   youtubeScreenMs: number;
+  facebookScreenMs: number;
   snapchatScreenMs: number;
   totalScreenMs: number;
-  instagramOpens: number;
-  youtubeOpens: number;
-  snapchatOpens: number;
   longestBinge: number;
-  currentStreak: number;
   peakHour: number;
   peakHourCount: number;
-  thumbMeters: number;
-  estReelsMinutes: number;
-  hourlyCombined: number[];
-  hourlyInstagram: number[];
-  hourlyYoutube: number[];
-  hourlySnapchat: number[];
-  weekTotalReels: number;
-  weekInstagram: number;
-  weekYoutube: number;
-  weekSnapchat: number;
   week: DayBreakdown[];
   settings: TrackerSettings;
 }
@@ -59,27 +40,28 @@ export interface PermissionStatus {
   notifications: boolean;
 }
 
-export type TabKey = 'pulse' | 'analysis' | 'limits' | 'privacy';
+export type PlatformKey = 'instagram' | 'youtube' | 'facebook' | 'snapchat';
+export type TabKey = 'today' | 'settings';
 
-export const COLORS = {
-  bg: '#090C12',
-  card: '#121722',
-  cardAlt: '#182030',
-  border: '#232D42',
-  text: '#F8FAFC',
-  muted: '#94A3B8',
-  dim: '#64748B',
-  accent: '#2DD4BF',
-  accentSoft: 'rgba(45, 212, 191, 0.14)',
+export const THEME = {
+  bg: '#F6F7F9',
+  card: '#FFFFFF',
+  border: '#EAECF0',
+  track: '#EEF0F4',
+  ink: '#111827',
+  muted: '#6B7280',
+  subtle: '#9CA3AF',
+  blue: '#2563EB',
+  blueSoft: '#EFF6FF',
+  green: '#059669',
+  greenSoft: '#ECFDF5',
+  amber: '#D97706',
+  amberSoft: '#FFFBEB',
+  red: '#DC2626',
   ig: '#E1306C',
-  igSoft: 'rgba(225, 48, 108, 0.16)',
-  yt: '#FF3B30',
-  ytSoft: 'rgba(255, 59, 48, 0.16)',
-  snap: '#FFFC00',
-  snapSoft: 'rgba(255, 252, 0, 0.16)',
-  safe: '#10B981',
-  warn: '#F59E0B',
-  cooked: '#EF4444',
+  yt: '#EF4444',
+  fb: '#1877F2',
+  snap: '#F59E0B',
 };
 
 export function formatDuration(ms: number): string {
@@ -89,70 +71,14 @@ export function formatDuration(ms: number): string {
   const m = totalMin % 60;
   if (h > 0) return `${h}h ${m}m`;
   if (totalMin > 0) return `${totalMin}m`;
-  const s = Math.floor(ms / 1000);
-  return `${s}s`;
+  return `${Math.floor(ms / 1000)}s`;
 }
 
-export function formatThumbDistance(meters: number): string {
-  if (!meters || meters <= 0) return '0 m';
-  if (meters >= 1000) return `${(meters / 1000).toFixed(2)} km`;
-  return `${meters.toFixed(1)} m`;
-}
-
-export function formatHourLabel(hour: number): string {
-  if (hour < 0 || hour > 23) return 'No data yet';
-  const fmt = (h: number) => {
-    const mod = h % 24;
-    const suffix = mod < 12 ? 'AM' : 'PM';
-    const hr12 = mod % 12 === 0 ? 12 : mod % 12;
-    return `${hr12} ${suffix}`;
+export function formatHour(h: number): string {
+  if (h < 0 || h > 23) return '—';
+  const f = (x: number) => {
+    const m = x % 24;
+    return `${m % 12 === 0 ? 12 : m % 12} ${m < 12 ? 'AM' : 'PM'}`;
   };
-  return `${fmt(hour)} – ${fmt(hour + 1)}`;
-}
-
-export function getStatusMeta(total: number, limit: number): {
-  label: string;
-  color: string;
-  bg: string;
-  note: string;
-} {
-  const ratio = limit > 0 ? total / limit : 0;
-  if (total === 0) {
-    return {
-      label: 'LOCKED IN',
-      color: COLORS.safe,
-      bg: 'rgba(16, 185, 129, 0.15)',
-      note: 'Zero reels today. Brain battery at 100%!',
-    };
-  }
-  if (ratio < 0.5) {
-    return {
-      label: 'CLEAN',
-      color: COLORS.safe,
-      bg: 'rgba(16, 185, 129, 0.15)',
-      note: 'Under control. Keep scrolling intentional.',
-    };
-  }
-  if (ratio < 0.85) {
-    return {
-      label: 'WARMING UP',
-      color: COLORS.warn,
-      bg: 'rgba(245, 158, 11, 0.16)',
-      note: 'Getting close to your daily goal.',
-    };
-  }
-  if (ratio <= 1.15) {
-    return {
-      label: 'DOOMSCROLLING',
-      color: '#FB923C',
-      bg: 'rgba(251, 146, 60, 0.18)',
-      note: 'Limit hit zone! Time to put the phone down.',
-    };
-  }
-  return {
-    label: 'COOKED',
-    color: COLORS.cooked,
-    bg: 'rgba(239, 68, 68, 0.18)',
-    note: 'Heavy binge detected. Lock in & take a break!',
-  };
+  return `${f(h)}–${f(h + 1)}`;
 }
