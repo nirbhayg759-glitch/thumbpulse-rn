@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">ThumbPulse</string>
-    <string name="accessibility_service_label">ThumbPulse Reel Counter</string>
-    <string name="accessibility_service_description">Counts short-form video swipes locally inside Instagram Reels, YouTube Shorts, and Snapchat Spotlight strictly for your doomscrolling analysis. Never reads messages, passwords, or uploads data.</string>
+    <string name="app_name">DoomScroll</string>
+    <string name="accessibility_service_label">DoomScroll Counter</string>
+    <string name="accessibility_service_description">Counts Reels, Shorts, and Spotlight swipes locally in Instagram, YouTube, Facebook, and Snapchat. Never reads messages, passwords, or uploads data.</string>
 </resources>
