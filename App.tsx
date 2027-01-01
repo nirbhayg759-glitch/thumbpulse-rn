@@ -299,8 +299,8 @@ function DoomScrollShell() {
                   await DoomNative.testSwipe('instagram');
                   refresh();
                 }}>
-                <Text style={styles.rowTitle}>Test Side Counter (+1 IG)</Text>
-                <Text style={styles.actionLink}>Run ›</Text>
+                <Text style={styles.rowTitle}>Test Side Counter &amp; Roast (+1 IG)</Text>
+                <Text style={styles.actionLink}>Roast ›</Text>
               </TouchableOpacity>
               <View style={styles.divider} />
               <TouchableOpacity
