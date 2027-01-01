@@ -162,7 +162,6 @@ object ReelTrackerStore {
       val sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
       val lastDay = sp.getString("last_alert_day", "")
       var lastLevel = if (lastDay == today) sp.getInt("last_alert_level", 0) else 0
-      val warnAt = (settings.dailyLimitTotal * 0.8).toInt().coerceAtLeast(1)
 
       if (total >= settings.dailyLimitTotal && lastLevel < settings.dailyLimitTotal) {
         lastLevel = total
@@ -174,11 +173,6 @@ object ReelTrackerStore {
         val roast = pickRoast(total, settings.dailyLimitTotal, currentStreak, isTest = false)
         alertTitle = roast.first
         alertBody = roast.second
-      } else if (settings.dailyLimitTotal >= 15 && total >= warnAt && total < settings.dailyLimitTotal && lastLevel < warnAt) {
-        lastLevel = warnAt
-        val left = settings.dailyLimitTotal - total
-        alertTitle = "Chetavni: sirf $left reels bachi hain"
-        alertBody = "Haan bhai $total/${settings.dailyLimitTotal} ho gayi — abhi sambhal ja warna roast shuru hone wala hai."
       }
 
       if (alertTitle != null) {
@@ -190,28 +184,36 @@ object ReelTrackerStore {
   }
 
   fun pickRoast(total: Int, limit: Int, streak: Int, isTest: Boolean = false): Pair<String, String> {
-    val over = (total - limit).coerceAtLeast(0)
     val pool = listOf(
-      "Chappal GPS Locked ($total reels)" to "Mummy dekh rahi hain kya? $total reels ho gayi — ab phone rakh de warna flying chappal incoming!",
-      "NASA ko call aa gaya" to "Teri ungli ki speed se satellite launch ho sakta hai. $total reels cross kar di bhai!",
-      "Brain cells ne group chhod diya" to "Left the chat: Productivity, Neend, aur Dimag. Tu $total reels me akele bacha hai.",
-      "Screen bhi sharma gayi" to "Phone ro raha hai bhai — keh raha hai 'bas kar mujhe bhi saans lene de'. $total reels today!",
-      "Padosi ka beta alert" to "Wo 3 kaam nipta chuka aur tu abhi tak $total reels pe ungli ghis raha hai ($streak lagatar)!",
-      "Maggi kya biryani ban jaati" to "Itni der me poora khana ban jaata bhai. Limit $limit thi, tune $total maar di!",
-      "Instagram HR hiring!" to "1 reel aur dekhi toh Meta tujhe 'Chief Time-Waste Officer' ki job offer bhej dega.",
-      "Thumb Gym Pro Member" to "Teri ungli me bodybuilder biceps aa chuke hain. $total reels complete — leg day bhi kar le kabhi!",
-      "Future neeche chala gaya" to "Tu reels nahi, apna future scroll karke neeche bhej raha hai. (+$over over limit!)",
-      "Shaadi resume warning" to "Rishte wale agar tera screen time maang lenge na, sab ghost kar denge. $total reels!",
-      "Algorithm tera boss hai" to "Wo nacha raha hai aur tu khushi-khushi naach raha hai. Phone ulta rakh de 5 minute!",
-      "Breaking News: 0 progress" to "Ek insaan ne aaj $total baar screen ghisi aur zindagi me bilkul kuch nahi ukhaada.",
-      "Doctor ne haath khade kiye" to "Aankhon ka insurance kara le — doctor bhi bolega 'beta tu khoya kahan tha?'.",
-      "Tel dhoondhne nikla hai kya?" to "Itna neeche scroll toh zameen ke andar oil nikaalne wale bhi nahi karte. Ruk ja!",
-      "Pillow pe phone rakh ke so ja" to "Agar itna hi pyaar hai toh sapne me bhi swipe kar lena. Abhi band kar ($total reels)!",
-      "Willpower battery: 0%" to "Phone me 60% charge bacha hai par tera dimag 1% pe chal raha hai. Break le bhai!",
-      "Official Time-Pass Trophy" to "Congratulations! Aaj ki sabse faltu ungli exercise ka award tujhe jaata hai ($total reels)!"
+      "Abe bhosdike! Kitni reels dekhega? Teri zindagi hai ya Instagram ka toilet paper, har koi use karke nikal raha hai?",
+      "Oye chutiye! Thumb mein Olympic medal jeetega kya? Phone rakh aur apni aukaat upgrade kar.",
+      "Madarchod, 45 minute se wahi screen ghis raha hai. Itni mehnat DSA mein kar leta toh Google ka baap ban jaata.",
+      "Abe lavde! Reel khatam hui, doosri aa gayi. Teri life kab start hogi be?",
+      "Bsdk, Instagram tujhe entertainment nahi de raha, teri zindagi ka postmortem kar raha hai.",
+      "Oye Instagram ke majdoor! Free mein itni gaand ghis raha hai, salary toh le le Zuckerberg se.",
+      "Abe chaman chutiye! Tera future waiting room mein baitha hai aur tu yahan faltu reels dekh raha hai.",
+      "Saale, phone ki screen se shaadi kar le. Waise bhi real life mein tera koi interaction nahi hai.",
+      "Bhosdike! Tera screen time dekhkar toh phone bhi bol raha hai: mujhe factory reset kar de, main thak gaya hoon.",
+      "Abe nalle! Teri productivity ICU mein hai aur tu yahan sigma edits dekh ke khud ko Andrew Tate samajh raha hai.",
+      "Oye gandu! Har reel pe has raha hai, apni condition pe kab royega?",
+      "Saale, tu reels scroll nahi kar raha, apne career ki chita mein lakdi daal raha hai.",
+      "Bsdk, 2 second ka attention span lekar 20 LPA ka sapna dekh raha hai. Gand mein rocket laga hai kya?",
+      "Abe chutiye! Algorithm ko teri pasand pata hai, par tujhe apna future nahi pata.",
+      "Madarchod! Ek aur reel dekhi toh tere pending projects teri photo pe shraddhanjali chadha denge.",
+      "Oye nalayak! Gym nahi jaata, padhai nahi karta, project nahi banata. Bas ungli chalti hai teri.",
+      "Abe bhosdike! Tu Instagram pe itna time deta hai, apni girlfriend hoti toh woh bhi tujhe block kar deti.",
+      "Saale, duniya skills bana rahi hai aur tu comments mein lad raha hai ki Ronaldo better hai ya Messi.",
+      "Oye chutiye! Tere goals ko bhi lagta hoga ki inka baap kabhi kaam karega?",
+      "Bsdk, reel pe 1000 likes dene se teri life mein ek bhi achievement unlock nahi hone wali.",
+      "Abe gaandu! Phone rakh de, warna tera resume bhi tujhe dekh ke bolega: mujhe mat bhej, sharam aati hai.",
+      "Saale, tu motivation ki reels dekhta hai aur phir motivation lene ke liye agli reel kholta hai. Isse bada chutiyapa kya hoga?",
+      "Oye bhosdike! Tera thumb billionaire ban raha hai aur tera dimaag berozgaar.",
+      "Abe chutiye! Instagram band kar. Teri zindagi koi 15-second ki reel nahi hai jo skip karke agla chance mil jayega.",
+      "MADARCHOD PHONE RAKH! TERE MAA-BAAP NE TUJHE INSAN BANAYA THA, INSTAGRAM KA PERMANENT CUSTOMER NAHI! ☠️"
     )
-    val picked = pool[(Math.random() * pool.size).toInt().coerceIn(0, pool.lastIndex)]
-    return if (isTest) picked else picked
+    val line = pool[(Math.random() * pool.size).toInt().coerceIn(0, pool.lastIndex)]
+    val title = if (isTest) "DoomScroll Roast ($total reels)" else "Limit Cross! ($total/$limit reels)"
+    return title to line
   }
 
   @Synchronized
