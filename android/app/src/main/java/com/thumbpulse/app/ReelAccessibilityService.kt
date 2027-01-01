@@ -59,11 +59,13 @@ class ReelAccessibilityService : AccessibilityService() {
       if (svc != null && canDrawOverlay(context)) {
         svc.mainHandler.post { svc.showOrUpdateBadge(res.platform, res.platformCount, res.todayTotal) }
       }
-      sendNotification(
-        context,
-        res.alertTitle ?: "DoomScroll Test (+1)",
-        res.alertBody ?: "Today total: ${res.todayTotal} reels · Active counter ready."
-      )
+      val settings = ReelTrackerStore.loadSettings(context)
+      val roast = if (res.alertTitle != null && res.alertBody != null) {
+        res.alertTitle to res.alertBody
+      } else {
+        ReelTrackerStore.pickRoast(res.todayTotal, settings.dailyLimitTotal, res.currentStreak, isTest = true)
+      }
+      sendNotification(context, roast.first, roast.second)
     }
 
     fun canDrawOverlay(context: Context): Boolean = Settings.canDrawOverlays(context)
@@ -92,6 +94,7 @@ class ReelAccessibilityService : AccessibilityService() {
         .setSmallIcon(android.R.drawable.ic_dialog_info)
         .setContentTitle(title)
         .setContentText(body)
+        .setStyle(NotificationCompat.BigTextStyle().bigText(body))
         .setPriority(NotificationCompat.PRIORITY_HIGH)
         .setAutoCancel(true)
         .setContentIntent(pi)
