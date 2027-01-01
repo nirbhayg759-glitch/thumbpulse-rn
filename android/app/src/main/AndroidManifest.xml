@@ -1,19 +1,17 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Screen time analysis (special permission granted by user in Settings) -->
     <uses-permission
         android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
-    <!-- Optional live floating mini-counter pill while scrolling IG / YT / Snap -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <!-- Reality-check daily limit notifications (Android 13+) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- Android 11+ visibility for target short-video apps -->
     <queries>
         <package android:name="com.instagram.android" />
         <package android:name="com.google.android.youtube" />
+        <package android:name="com.facebook.katana" />
+        <package android:name="com.facebook.lite" />
         <package android:name="com.snapchat.android" />
     </queries>
 
@@ -40,7 +38,6 @@
             </intent-filter>
         </activity>
 
-        <!-- 100% On-device Accessibility Service strictly scoped to IG / YT / Snap -->
         <service
             android:name=".ReelAccessibilityService"
             android:exported="true"
