@@ -162,15 +162,23 @@ object ReelTrackerStore {
       val sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
       val lastDay = sp.getString("last_alert_day", "")
       var lastLevel = if (lastDay == today) sp.getInt("last_alert_level", 0) else 0
+      val warnAt = (settings.dailyLimitTotal * 0.8).toInt().coerceAtLeast(1)
 
       if (total >= settings.dailyLimitTotal && lastLevel < settings.dailyLimitTotal) {
         lastLevel = total
-        alertTitle = "Daily limit reached ($total reels)"
-        alertBody = "Time for a short break — you reached your goal of ${settings.dailyLimitTotal} reels today."
-      } else if (total >= settings.dailyLimitTotal + 25 && lastLevel >= settings.dailyLimitTotal && (total - lastLevel) >= 25) {
+        val roast = pickRoast(total, settings.dailyLimitTotal, currentStreak, isTest = false)
+        alertTitle = roast.first
+        alertBody = roast.second
+      } else if (total >= settings.dailyLimitTotal + 10 && lastLevel >= settings.dailyLimitTotal && (total - lastLevel) >= 10) {
         lastLevel = total
-        alertTitle = "$total reels scrolled today"
-        alertBody = "That's ${total - settings.dailyLimitTotal} over your daily limit."
+        val roast = pickRoast(total, settings.dailyLimitTotal, currentStreak, isTest = false)
+        alertTitle = roast.first
+        alertBody = roast.second
+      } else if (settings.dailyLimitTotal >= 15 && total >= warnAt && total < settings.dailyLimitTotal && lastLevel < warnAt) {
+        lastLevel = warnAt
+        val left = settings.dailyLimitTotal - total
+        alertTitle = "Chetavni: sirf $left reels bachi hain"
+        alertBody = "Haan bhai $total/${settings.dailyLimitTotal} ho gayi — abhi sambhal ja warna roast shuru hone wala hai."
       }
 
       if (alertTitle != null) {
@@ -179,6 +187,31 @@ object ReelTrackerStore {
     }
 
     return SwipeResult(platform, newPlatCount, total, currentStreak, longestBinge, alertTitle, alertBody)
+  }
+
+  fun pickRoast(total: Int, limit: Int, streak: Int, isTest: Boolean = false): Pair<String, String> {
+    val over = (total - limit).coerceAtLeast(0)
+    val pool = listOf(
+      "Chappal GPS Locked ($total reels)" to "Mummy dekh rahi hain kya? $total reels ho gayi — ab phone rakh de warna flying chappal incoming!",
+      "NASA ko call aa gaya" to "Teri ungli ki speed se satellite launch ho sakta hai. $total reels cross kar di bhai!",
+      "Brain cells ne group chhod diya" to "Left the chat: Productivity, Neend, aur Dimag. Tu $total reels me akele bacha hai.",
+      "Screen bhi sharma gayi" to "Phone ro raha hai bhai — keh raha hai 'bas kar mujhe bhi saans lene de'. $total reels today!",
+      "Padosi ka beta alert" to "Wo 3 kaam nipta chuka aur tu abhi tak $total reels pe ungli ghis raha hai ($streak lagatar)!",
+      "Maggi kya biryani ban jaati" to "Itni der me poora khana ban jaata bhai. Limit $limit thi, tune $total maar di!",
+      "Instagram HR hiring!" to "1 reel aur dekhi toh Meta tujhe 'Chief Time-Waste Officer' ki job offer bhej dega.",
+      "Thumb Gym Pro Member" to "Teri ungli me bodybuilder biceps aa chuke hain. $total reels complete — leg day bhi kar le kabhi!",
+      "Future neeche chala gaya" to "Tu reels nahi, apna future scroll karke neeche bhej raha hai. (+$over over limit!)",
+      "Shaadi resume warning" to "Rishte wale agar tera screen time maang lenge na, sab ghost kar denge. $total reels!",
+      "Algorithm tera boss hai" to "Wo nacha raha hai aur tu khushi-khushi naach raha hai. Phone ulta rakh de 5 minute!",
+      "Breaking News: 0 progress" to "Ek insaan ne aaj $total baar screen ghisi aur zindagi me bilkul kuch nahi ukhaada.",
+      "Doctor ne haath khade kiye" to "Aankhon ka insurance kara le — doctor bhi bolega 'beta tu khoya kahan tha?'.",
+      "Tel dhoondhne nikla hai kya?" to "Itna neeche scroll toh zameen ke andar oil nikaalne wale bhi nahi karte. Ruk ja!",
+      "Pillow pe phone rakh ke so ja" to "Agar itna hi pyaar hai toh sapne me bhi swipe kar lena. Abhi band kar ($total reels)!",
+      "Willpower battery: 0%" to "Phone me 60% charge bacha hai par tera dimag 1% pe chal raha hai. Break le bhai!",
+      "Official Time-Pass Trophy" to "Congratulations! Aaj ki sabse faltu ungli exercise ka award tujhe jaata hai ($total reels)!"
+    )
+    val picked = pool[(Math.random() * pool.size).toInt().coerceIn(0, pool.lastIndex)]
+    return if (isTest) picked else picked
   }
 
   @Synchronized
