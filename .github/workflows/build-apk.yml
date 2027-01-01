@@ -53,21 +53,21 @@ jobs:
 
       - name: Prepare named APK
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk DoomScroll-v2.0.1.apk
-          ls -lh DoomScroll-v2.0.1.apk
+          cp android/app/build/outputs/apk/release/app-release.apk DoomScroll-v2.0.2.apk
+          ls -lh DoomScroll-v2.0.2.apk
 
       - name: Upload ThumbPulse APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: DoomScroll-apk
-          path: DoomScroll-v2.0.1.apk
+          path: DoomScroll-v2.0.2.apk
 
       - name: Publish Direct Download Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest DoomScroll-v2.0.1.apk \
-            --title "DoomScroll v2.0.1 (Roast Alerts Edition)" \
-            --notes "Added 17 savage funny Hinglish roast notifications (80% warning, 100% limit hit & every +10 over limit), BigTextStyle lockscreen support, minimal light UI, new logo, Facebook Reels & instant side counter. Commit ${GITHUB_SHA::7}." \
+          gh release create latest DoomScroll-v2.0.2.apk \
+            --title "DoomScroll v2.0.2 (Custom 25 Roast Alerts)" \
+            --notes "Replaced roast pool exclusively with the 25 custom personal Hinglish roasts (triggered at 100% limit, every +10 over limit, and Test button). Commit ${GITHUB_SHA::7}." \
             --latest
