@@ -53,21 +53,21 @@ jobs:
 
       - name: Prepare named APK
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk ThumbPulse-v1.0.0.apk
-          ls -lh ThumbPulse-v1.0.0.apk
+          cp android/app/build/outputs/apk/release/app-release.apk ThumbPulse-v1.0.1.apk
+          ls -lh ThumbPulse-v1.0.1.apk
 
       - name: Upload ThumbPulse APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: ThumbPulse-apk
-          path: ThumbPulse-v1.0.0.apk
+          path: ThumbPulse-v1.0.1.apk
 
       - name: Publish Direct Download Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest ThumbPulse-v1.0.0.apk \
-            --title "ThumbPulse v1.0.0 (React Native Doomscroll Tracker)" \
-            --notes "Standalone React Native APK with native Android AccessibilityService + UsageStatsManager tracking for Instagram Reels, YouTube Shorts & Snapchat Spotlight. Commit ${GITHUB_SHA::7}." \
+          gh release create latest ThumbPulse-v1.0.1.apk \
+            --title "ThumbPulse v1.0.1 (Universal Android Fix)" \
+            --notes "Fixed compatibility for Android 7-16 devices (targetSdk 35 + v1/v2 signing). Standalone React Native APK with AccessibilityService + UsageStatsManager. Commit ${GITHUB_SHA::7}." \
             --latest
